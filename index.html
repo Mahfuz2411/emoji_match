@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Emoji Match Game</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .container {
+    width: 540px;
+    text-align: center;
+  }
+
+  button {
+    padding: 10px 18px;
+    margin: 8px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  #menu button {
+    width: 120px;
+    background: #2563eb;
+    color: white;
+  }
+
+  #game {
+    display: none;
+  }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .grid {
+    display: grid;
+    gap: 6px;
+  }
+
+  .card {
+    background: #334155;
+    height: 55px;
+    font-size: 28px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 6px;
+    user-select: none;
+  }
+
+  .card.open,
+  .card.matched {
+    background: #22c55e;
+    cursor: default;
+  }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <!-- HOME MENU -->
+  <div id="menu">
+    <h1>Emoji Match Game 🧠</h1>
+    <p>Select Board Size</p>
+    <button onclick="startGame(4)">4 × 4</button>
+    <button onclick="startGame(6)">6 × 6</button>
+    <button onclick="startGame(8)">8 × 8</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="game">
+    <h2 id="boardTitle"></h2>
+
+    <div class="top">
+      <div>Moves: <span id="moves">0</span></div>
+      <div>Matches: <span id="matches">0</span></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <button onclick="restartGame()">Restart</button>
+    <button onclick="goBack()">Go Back</button>
+  </div>
+
+</div>
+
+<script>
+  const allEmojis = [
+    '🐶','🐱','🐼','🦊','🐸','🐵','🦁','🐷',
+    '🐯','🐮','🐔','🦄','🐙','🐢','🐞','🐝',
+    '🍎','🍌','🍇','🍉','🍓','🍒','🥝','🍍',
+    '⚽','🏀','🏈','🎮','🚗','✈️','🚀','🎧'
+  ];
+
+  let size, totalPairs;
+  let cards = [];
+  let firstCard = null;
+  let lock = false;
+  let moveCount = 0;
+  let matchCount = 0;
+
+  const menu = document.getElementById("menu");
+  const game = document.getElementById("game");
+  const grid = document.getElementById("grid");
+  const movesEl = document.getElementById("moves");
+  const matchesEl = document.getElementById("matches");
+  const titleEl = document.getElementById("boardTitle");
+
+  function startGame(selectedSize) {
+    size = selectedSize;
+    totalPairs = (size * size) / 2;
+
+    menu.style.display = "none";
+    game.style.display = "block";
+
+    titleEl.textContent = `Board: ${size} × ${size}`;
+    grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+
+    restartGame();
+  }
+
+  function shuffle(array) {
+    return array.sort(() => Math.random() - 0.5);
+  }
+
+  function createBoard() {
+    grid.innerHTML = "";
+    const selected = allEmojis.slice(0, totalPairs);
+    cards = shuffle([...selected, ...selected]);
+
+    cards.forEach(emoji => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.dataset.emoji = emoji;
+      card.textContent = "❓";
+      card.onclick = () => flipCard(card);
+      grid.appendChild(card);
+    });
+  }
+
+  function flipCard(card) {
+    if (lock || card.classList.contains("open")) return;
+
+    card.classList.add("open");
+    card.textContent = card.dataset.emoji;
+
+    if (!firstCard) {
+      firstCard = card;
+    } else {
+      moveCount++;          // ✅ MOVE COUNT HERE
+      updateUI();
+      checkMatch(card);
+    }
+  }
+
+  function checkMatch(secondCard) {
+    lock = true;
+
+    if (firstCard.dataset.emoji === secondCard.dataset.emoji) {
+      firstCard.classList.add("matched");
+      secondCard.classList.add("matched");
+      matchCount++;
+      updateUI();
+      resetTurn();
+    } else {
+      setTimeout(() => {
+        firstCard.classList.remove("open");
+        secondCard.classList.remove("open");
+        firstCard.textContent = "❓";
+        secondCard.textContent = "❓";
+        resetTurn();
+      }, 700);
+    }
+  }
+
+  function resetTurn() {
+    firstCard = null;
+    lock = false;
+  }
+
+  function updateUI() {
+    movesEl.textContent = moveCount;
+    matchesEl.textContent = `${matchCount}/${totalPairs}`;
+  }
+
+  function restartGame() {
+    moveCount = 0;
+    matchCount = 0;
+    updateUI();
+    firstCard = null;
+    lock = false;
+    createBoard();
+  }
+
+  function goBack() {
+    game.style.display = "none";
+    menu.style.display = "block";
+  }
+</script>
+</body>
+</html>
